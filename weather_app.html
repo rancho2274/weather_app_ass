@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Inter font -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f0f4f8, #c8d8e8);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .weather-card {
+            transition: all 0.3s ease-in-out;
+            border: 1px solid #e2e8f0;
+        }
+        .weather-card:hover {
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            transform: translateY(-5px) scale(1.02);
+        }
+    </style>
+</head>
+<body class="bg-gray-200 text-gray-800 p-6 flex flex-col items-center justify-center min-h-screen">
+    <div class="bg-white rounded-3xl shadow-2xl p-8 max-w-4xl w-full border border-gray-100">
+        <!-- Dashboard Header -->
+        <div class="flex flex-col sm:flex-row justify-between items-center mb-8">
+            <h1 class="text-4xl font-extrabold text-gray-900 mb-4 sm:mb-0">
+                <span class="bg-clip-text text-transparent bg-gradient-to-r from-blue-500 to-purple-600">Weather Dashboard</span>
+            </h1>
+            
+            <!-- City Search Input -->
+            <div class="flex items-center w-full sm:w-auto">
+                <input type="text" id="city-input" placeholder="Enter city name..." class="block w-full rounded-l-full border-2 border-gray-300 py-3 pl-6 pr-4 leading-tight focus:outline-none focus:border-purple-500 transition-colors duration-200 bg-gray-50 shadow-sm text-lg">
+                <button id="fetch-button" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-r-full focus:outline-none transition-colors duration-200 shadow-md">
+                    Search
+                </button>
+            </div>
+        </div>
+
+        <!-- Weather Display Dashboard -->
+        <div id="weather-data-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
+            <!-- Current Temperature Card -->
+            <div class="weather-card bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-2xl p-8 shadow-xl flex flex-col items-center text-center">
+                <p class="text-sm font-medium opacity-90 mb-2">Current Temperature</p>
+                <p id="temp" class="text-6xl font-extrabold flex items-center justify-center">--°C</p>
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 opacity-70 mt-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M20 12h2"/><path d="M2 12h2"/><path d="M18.364 5.636l1.414-1.414"/><path d="M5.636 18.364l-1.414 1.414"/><path d="M18.364 18.364l1.414 1.414"/><path d="M5.636 5.636l-1.414-1.414"/></svg>
+            </div>
+            
+            <!-- Humidity Card -->
+            <div class="weather-card bg-gray-50 text-gray-800 rounded-2xl p-8 shadow-xl flex flex-col items-center text-center">
+                <p class="text-sm font-medium text-gray-600 mb-2">Humidity</p>
+                <p id="humidity" class="text-5xl font-bold">--%</p>
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-14 h-14 text-blue-500 mt-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 0 1 0 20c-3.333-3.333-6.667-6.667-10-10C2 12 5.333 8.667 8.667 5.333 12 2 12 2 12 2z"/><path d="M12 12v6"/><path d="M12 12l4-4"/><path d="M12 12l-4-4"/><path d="M12 12l0 0.01"/></svg>
+            </div>
+            
+            <!-- Wind Speed Card -->
+            <div class="weather-card bg-gray-50 text-gray-800 rounded-2xl p-8 shadow-xl flex flex-col items-center text-center">
+                <p class="text-sm font-medium text-gray-600 mb-2">Wind Speed</p>
+                <p id="wind-speed" class="text-5xl font-bold">-- m/s</p>
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-14 h-14 text-green-500 mt-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2"/><path d="M20 12h2"/><path d="M2 12h2"/><path d="M18.364 5.636l1.414-1.414"/><path d="M5.636 18.364l-1.414 1.414"/><path d="M18.364 18.364l1.414 1.414"/><path d="M5.636 5.636l-1.414-1.414"/></svg>
+            </div>
+        </div>
+
+        <!-- Hourly Forecast Graph -->
+        <div class="bg-gray-50 rounded-2xl p-8 shadow-xl w-full border border-gray-100">
+            <h2 class="text-2xl font-semibold mb-6 text-gray-900">Temperature Forecast (24 Hours)</h2>
+            <canvas id="temp-chart" class="h-64 md:h-80"></canvas>
+        </div>
+
+        <!-- User Instructions for API Key and Loading Indicator -->
+        <div id="status-message" class="mt-8 text-center text-gray-600">
+            Please enter your OpenWeatherMap API key in the code.
+        </div>
+    </div>
+
+    <script>
+        // Use a placeholder for the API key. The user will need to get their own.
+        // Go to https://openweathermap.org/ to sign up for a free API key.
+        const API_KEY = "YOUR_API_KEY_HERE";
+        
+        const cityInput = document.getElementById('city-input');
+        const fetchButton = document.getElementById('fetch-button');
+        const tempElement = document.getElementById('temp');
+        const humidityElement = document.getElementById('humidity');
+        const windSpeedElement = document.getElementById('wind-speed');
+        const statusMessage = document.getElementById('status-message');
+        const tempChartCanvas = document.getElementById('temp-chart');
+
+        let tempChartInstance = null; // Store the Chart.js instance
+
+        /**
+         * Converts a temperature from Kelvin to Celsius.
+         * @param {number} kelvin - Temperature in Kelvin.
+         * @returns {number} Temperature in Celsius, rounded to one decimal place.
+         */
+        const kelvinToCelsius = (kelvin) => {
+            return (kelvin - 273.15).toFixed(1);
+        };
+
+        /**
+         * Fetches weather data for a given city and updates the UI.
+         * @param {string} city - The name of the city.
+         */
+        const fetchWeather = async (city) => {
+            if (API_KEY === "YOUR_API_KEY_HERE") {
+                statusMessage.textContent = "Error: Please replace 'YOUR_API_KEY_HERE' in the code with your actual OpenWeatherMap API key.";
+                return;
+            }
+
+            if (!city) {
+                statusMessage.textContent = "Please enter a city name to search.";
+                return;
+            }
+
+            // Show a loading message
+            statusMessage.textContent = `Fetching weather for ${city}...`;
+
+            // Fetch current weather data
+            const currentWeatherUrl = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}`;
+            const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?q=${city}&appid=${API_KEY}`;
+            
+            try {
+                // Fetch current weather
+                const currentWeatherResponse = await fetch(currentWeatherUrl);
+                const currentWeatherData = await currentWeatherResponse.json();
+
+                if (!currentWeatherResponse.ok) {
+                    statusMessage.textContent = `Error fetching current weather: ${currentWeatherData.message}`;
+                    console.error("API Error:", currentWeatherData.message);
+                    return;
+                }
+                
+                // Update the dashboard with current data
+                tempElement.textContent = `${kelvinToCelsius(currentWeatherData.main.temp)}°C`;
+                humidityElement.textContent = `${currentWeatherData.main.humidity}%`;
+                windSpeedElement.textContent = `${currentWeatherData.wind.speed} m/s`;
+
+                // Fetch hourly forecast for the chart
+                const forecastResponse = await fetch(forecastUrl);
+                const forecastData = await forecastResponse.json();
+                
+                if (!forecastResponse.ok) {
+                    statusMessage.textContent = `Error fetching forecast data: ${forecastData.message}`;
+                    console.error("API Error:", forecastData.message);
+                    return;
+                }
+
+                // Update the chart with forecast data
+                updateChart(forecastData.list);
+
+                statusMessage.textContent = `Weather data for ${city}`;
+
+            } catch (error) {
+                statusMessage.textContent = `Error fetching data: ${error.message}`;
+                console.error("Fetch Error:", error);
+            }
+        };
+
+        /**
+         * Draws the temperature forecast chart using Chart.js.
+         * @param {object[]} hourlyData - Array of hourly weather data.
+         */
+        const updateChart = (hourlyData) => {
+            const labels = hourlyData.slice(0, 8).map(hour => { // Get first 8 entries for 24 hours (3-hour intervals)
+                const date = new Date(hour.dt * 1000);
+                const hours = date.getHours();
+                const ampm = hours >= 12 ? 'PM' : 'AM';
+                const formattedHours = hours % 12 || 12;
+                return `${formattedHours}${ampm}`;
+            });
+
+            const temperatures = hourlyData.slice(0, 8).map(hour => kelvinToCelsius(hour.main.temp));
+
+            const chartData = {
+                labels: labels,
+                datasets: [{
+                    label: 'Temperature (°C)',
+                    backgroundColor: 'rgba(79, 70, 229, 0.5)',
+                    borderColor: 'rgb(79, 70, 229)',
+                    data: temperatures,
+                    fill: true,
+                    tension: 0.4
+                }]
+            };
+
+            const config = {
+                type: 'line',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            };
+            
+            // If a chart instance already exists, destroy it before creating a new one
+            if (tempChartInstance) {
+                tempChartInstance.destroy();
+            }
+
+            tempChartInstance = new Chart(tempChartCanvas, config);
+        };
+
+        // Event listener for the search button
+        fetchButton.addEventListener('click', () => {
+            fetchWeather(cityInput.value.trim());
+        });
+
+        // Event listener for the Enter key on the input field
+        cityInput.addEventListener('keypress', (event) => {
+            if (event.key === 'Enter') {
+                fetchWeather(cityInput.value.trim());
+            }
+        });
+
+        // Initial fetch for a default city on page load
+        window.onload = () => {
+            const defaultCity = "London";
+            cityInput.value = defaultCity;
+            fetchWeather(defaultCity);
+        };
+    </script>
+</body>
+</html>
